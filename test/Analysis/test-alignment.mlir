@@ -1690,3 +1690,31 @@ tt.func @negative_constants() {
   %sum = arith.addi %neg8_dense, %sixteen : tensor<128xi32>
   tt.return
 }
+
+// -----
+
+// A hint whose length does not match the value rank must be ignored instead
+// of installing a mismatched DimVector, which made divisibility read
+// uninitialized memory. The scalar defaults are reported instead.
+tt.func @rank_mismatched_hint_ignored(%x: i32) -> i32 {
+  // expected-remark @below {{contiguity = [1], divisibility = [1], constancy = [1]}}
+  %a = tt.annotate %x {tt.contiguity = dense<[1, 1]> : tensor<2xi32>} : i32
+  tt.return %a : i32
+}
+
+// -----
+
+tt.func @rank_mismatched_hint_ignored_2d(%x: tensor<8x16xi32>) -> tensor<8x16xi32> {
+  // expected-remark @below {{contiguity = [1, 1], divisibility = [1, 1], constancy = [1, 1]}}
+  %a = tt.annotate %x {tt.contiguity = dense<[4]> : tensor<1xi32>} : tensor<8x16xi32>
+  tt.return %a : tensor<8x16xi32>
+}
+
+// -----
+
+// A rank-matched hint is still applied.
+tt.func @rank_matched_hint_applied(%x: i32) -> i32 {
+  // expected-remark @below {{contiguity = [1], divisibility = [16], constancy = [1]}}
+  %a = tt.annotate %x {tt.divisibility = 16 : i32} : i32
+  tt.return %a : i32
+}

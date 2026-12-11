@@ -1377,11 +1377,21 @@ void AxisInfo::initPessimisticStateFromFunc(int argNumber,
 }
 
 void AxisInfo::initDimVectorFromHint(Attribute attr, DimVectorT *vec) {
-  if (auto int_attr = dyn_cast_or_null<IntegerAttr>(attr))
-    *vec = DimVectorT(1, int_attr.getValue().getZExtValue());
+  // Hints are discardable attributes and are not length-checked by the
+  // verifier, so a hint may not have one entry per dimension. Only apply a
+  // hint whose length matches the value rank: installing a mismatched
+  // vector would break the invariant that contiguity, divisibility and
+  // constancy have equal lengths and make getGlobalDivisibility() read out
+  // of bounds.
+  if (auto int_attr = dyn_cast_or_null<IntegerAttr>(attr)) {
+    if (vec->size() == 1)
+      *vec = DimVectorT(1, int_attr.getValue().getZExtValue());
+  }
   if (auto dense_attr = dyn_cast_or_null<DenseElementsAttr>(attr)) {
-    auto vals = dense_attr.getValues<int>();
-    *vec = DimVectorT(vals.begin(), vals.end());
+    if (dense_attr.getNumElements() == static_cast<int64_t>(vec->size())) {
+      auto vals = dense_attr.getValues<int>();
+      *vec = DimVectorT(vals.begin(), vals.end());
+    }
   }
 }
 
