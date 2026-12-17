@@ -328,6 +328,9 @@ scf::ForOp createNewLoop(scf::ForOp forOp, scf::ForOp &parentForOp,
       loc, forOp.getLowerBound(), forOp.getUpperBound(), forOp.getStep(),
       newLoopArgs);
   newForOp.getRegion().takeBody(forOp.getRegion());
+  // Keep loop annotations such as disable_licm on the rebuilt loop.
+  if (auto annotation = forOp->getAttr("llvm.loop_annotation"))
+    newForOp->setAttr("llvm.loop_annotation", annotation);
 
   // Step 5: Replace forOp with newForOp.
   for (unsigned i = 0; i < forOp.getNumResults(); ++i)

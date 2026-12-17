@@ -286,6 +286,9 @@ Operation *SpecializeForOp(scf::ForOp forOp, IRMapping &mapping,
       forOp.getLoc(), newLowerBound, newUpperBound, newStep, newLoopArgs);
   if (forOp->getAttr("tt.loop_schedule"))
     newForOp->setAttr("tt.loop_schedule", forOp->getAttr("tt.loop_schedule"));
+  // Keep loop annotations such as disable_licm on the specialized loop.
+  if (auto annotation = forOp->getAttr("llvm.loop_annotation"))
+    newForOp->setAttr("llvm.loop_annotation", annotation);
 
   // Initialize Value mapping from forOp to newForOp
   mapping.map(forOp.getInductionVar(), newForOp.getInductionVar());
